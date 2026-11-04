@@ -386,6 +386,27 @@ export default function ScoringConsole() {
         title="Scoring options"
         description={match.title}
       >
+        {/* Batters and bowler lead on a phone: it is the one thing that has to be
+            set before the pad will take a ball, so it should not need a scroll. */}
+        {innings ? (
+          <div className="lg:hidden">
+            <CreasePanel
+              innings={innings}
+              bowlingSquad={bowlingSquad}
+              selection={{ strikerId, nonStrikerId, bowlerId }}
+              onChange={(patch) => setSelection((current) => ({ ...current, ...patch }))}
+              onChangeBowler={(id) => void ctl.changeBowler(id)}
+              onSwapEnds={() => void ctl.swapEnds()}
+              busy={ctl.busy}
+            />
+            <div className="pt-3">
+              <Button size="sm" variant="ghost" onClick={() => setClosing(true)}>
+                Close this innings
+              </Button>
+            </div>
+            <Seam className="my-3" />
+          </div>
+        ) : null}
         <div className="flex flex-col gap-2">
           {TABS.map(([value, label, hint]) => (
             <button
@@ -406,9 +427,28 @@ export default function ScoringConsole() {
               <span className="block font-sans text-[0.65rem] text-willow-soft">{hint}</span>
             </button>
           ))}
+          {/* The broadcast screen has no other route on a phone — the header
+              actions it normally sits in are hidden below the sm breakpoint. */}
+          <Link
+            to={`/app/matches/${match.id}/broadcast`}
+            className="rounded-[6px] border border-willow/25 px-3 py-2.5 text-left transition-colors hover:border-willow/60 lg:hidden"
+          >
+            <span className="block font-sans text-[0.8rem] font-semibold text-chalk">
+              Broadcast & camera
+            </span>
+            <span className="block font-sans text-[0.65rem] text-willow-soft">
+              Phone camera, overlay and the live video
+            </span>
+          </Link>
         </div>
-        <div className="flex flex-col gap-2 lg:hidden">
-          <GoLiveButton matchId={match.id} liveUnlocked={match.live_unlocked === true} fullWidth hint />
+        <div className="flex flex-col gap-2 pt-2 lg:hidden">
+          <GoLiveButton
+            matchId={match.id}
+            liveUnlocked={match.live_unlocked === true}
+            fullWidth
+            hint
+            openWhenLocked
+          />
           <Button
             size="sm"
             variant="ghost"
@@ -426,27 +466,6 @@ export default function ScoringConsole() {
             </Button>
           </a>
         </div>
-        {innings ? (
-          <>
-            <Seam className="my-3 lg:hidden" />
-            <div className="lg:hidden">
-              <CreasePanel
-                innings={innings}
-                bowlingSquad={bowlingSquad}
-                selection={{ strikerId, nonStrikerId, bowlerId }}
-                onChange={(patch) => setSelection((current) => ({ ...current, ...patch }))}
-                onChangeBowler={(id) => void ctl.changeBowler(id)}
-                onSwapEnds={() => void ctl.swapEnds()}
-                busy={ctl.busy}
-              />
-              <div className="pt-3">
-                <Button size="sm" variant="ghost" onClick={() => setClosing(true)}>
-                  Close this innings
-                </Button>
-              </div>
-            </div>
-          </>
-        ) : null}
         <Seam className="my-3" />
         <OverlayDirectorPanel matchId={match.id} graphics={ctl.graphics} />
       </Drawer>

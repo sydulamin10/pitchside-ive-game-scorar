@@ -9,19 +9,29 @@ export function GoLiveButton({
   size = "sm",
   fullWidth = false,
   hint = false,
+  label = "Go Live",
+  openWhenLocked = false,
 }: {
   matchId: string;
   liveUnlocked?: boolean;
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   hint?: boolean;
+  label?: string;
+  /**
+   * Let the studio open without a credit. The studio explains the lock and still
+   * sets up the camera, which beats a dead button on a phone where this is the
+   * only route to the broadcast screen.
+   */
+  openWhenLocked?: boolean;
 }) {
   const { locked, reason } = useCanGoLive(matchId, liveUnlocked);
   const href = `/app/matches/${matchId}/broadcast`;
+  const blocked = locked && !openWhenLocked;
 
   return (
     <div className={fullWidth ? "w-full" : undefined}>
-      {locked ? (
+      {blocked ? (
         <Button
           size={size}
           variant="secondary"
@@ -29,12 +39,12 @@ export function GoLiveButton({
           disabled
           title={reason}
         >
-          Go Live
+          {label}
         </Button>
       ) : (
-        <Link to={href} className={fullWidth ? "block" : undefined}>
+        <Link to={href} className={fullWidth ? "block" : undefined} title={locked ? reason : undefined}>
           <Button size={size} variant="secondary" fullWidth={fullWidth}>
-            Go Live
+            {label}
           </Button>
         </Link>
       )}
