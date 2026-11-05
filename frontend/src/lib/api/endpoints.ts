@@ -99,6 +99,12 @@ export const auth = {
   resendVerification: (email: string) =>
     api.post<Message>("/auth/resend-verification", { email }, { auth: false }),
 
+  forgotPassword: (email: string) =>
+    api.post<Message>("/auth/forgot-password", { email }, { auth: false }),
+
+  resetPassword: (input: { token: string; new_password: string }) =>
+    api.post<Message>("/auth/reset-password", input, { auth: false }),
+
   async login(input: { email: string; password: string }): Promise<TokenResponse> {
     const tokens = await api.post<TokenResponse>("/auth/login", input, {
       auth: false,
@@ -377,18 +383,25 @@ export const scoring = {
     api.post<ScoringResponse>(`/matches/${matchId}/deliveries`, ball),
   /** Drain an offline queue. The server replays in order and reports duplicates. */
   sync: (matchId: string, deliveries: DeliveryInput[], stopOnError = false) =>
-    api.post<ScoringResponse>(`/matches/${matchId}/deliveries/sync`, {
-      deliveries,
-      stop_on_error: stopOnError,
-    }),
+    api.post<ScoringResponse>(
+      `/matches/${matchId}/deliveries/sync`,
+      {
+        deliveries,
+        stop_on_error: stopOnError,
+      },
+      { timeoutMs: 12_000 },
+    ),
   edit: (matchId: string, deliveryId: string, input: DeliveryUpdateInput) =>
     api.patch<ScoringResponse>(`/matches/${matchId}/deliveries/${deliveryId}`, input),
   remove: (matchId: string, deliveryId: string, reason?: string) =>
     api.delete<ScoringResponse>(`/matches/${matchId}/deliveries/${deliveryId}`, {
       query: { reason },
     }),
-  undo: (matchId: string, inningsId?: string) =>
-    api.post<ScoringResponse>(`/matches/${matchId}/undo`, { innings_id: inningsId ?? null }),
+  undo: (matchId: string, inningsId?: string, count = 1) =>
+    api.post<ScoringResponse>(`/matches/${matchId}/undo`, {
+      innings_id: inningsId ?? null,
+      count,
+    }),
   changeBowler: (
     matchId: string,
     input: { bowler_id: string; expected_state_version?: number | null },

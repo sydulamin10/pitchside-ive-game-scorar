@@ -11,6 +11,8 @@ import { Home } from "@/routes/marketing/Home";
 import { Login } from "@/routes/auth/Login";
 import { Register } from "@/routes/auth/Register";
 import { VerifyEmail } from "@/routes/auth/VerifyEmail";
+import { ForgotPassword } from "@/routes/auth/ForgotPassword";
+import { ResetPassword } from "@/routes/auth/ResetPassword";
 import { NotFound } from "@/routes/NotFound";
 
 // The scoring console and the ledger pages are the heaviest screens in the app
@@ -37,6 +39,7 @@ const ExternalCamera = lazy(() => import("@/routes/public/ExternalCamera"));
 const FacebookOAuthReturn = lazy(() => import("@/routes/public/FacebookOAuthReturn"));
 const ScoreFeature = lazy(() => import("@/routes/marketing/ScoreFeature"));
 const TournamentFeature = lazy(() => import("@/routes/marketing/TournamentFeature"));
+const Features = lazy(() => import("@/routes/marketing/Features"));
 const Broadcast = lazy(() => import("@/routes/marketing/Broadcast"));
 const StreamKeyGuide = lazy(() => import("@/routes/marketing/StreamKeyGuide"));
 const About = lazy(() => import("@/routes/marketing/About"));
@@ -107,6 +110,9 @@ export function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/features" element={<Features />} />
             <Route path="/features/score" element={<ScoreFeature />} />
             <Route path="/features/tournament" element={<TournamentFeature />} />
             <Route path="/broadcast" element={<Broadcast />} />
@@ -153,6 +159,7 @@ export function App() {
             <Route path="teams/:teamId/players/:playerId" element={<PlayerEdit />} />
             <Route path="tournaments" element={<Tournaments />} />
             <Route path="tournaments/:tournamentId" element={<TournamentDetail />} />
+            <Route path="features" element={<Features />} />
             <Route path="tools" element={<ToolsPage initial="coin" />} />
             <Route path="account" element={<Account />} />
             <Route path="pricing" element={<Pricing />} />

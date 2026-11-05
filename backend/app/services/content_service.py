@@ -193,12 +193,12 @@ async def public_site(session: AsyncSession) -> dict[str, Any]:
 async def whatsapp_link(session: AsyncSession, prefill: str | None = None) -> str | None:
     site = await get_site(session)
     number = re.sub(r"[^0-9]", "", str(site.get("whatsapp_number") or ""))
-    if not number:
-        return None
     text = (prefill or site.get("whatsapp_message") or "").strip()
     from urllib.parse import quote
 
     suffix = f"?text={quote(text)}" if text else ""
+    if not number:
+        return f"https://wa.me/{suffix}" if suffix else "https://wa.me/"
     return f"https://wa.me/{number}{suffix}"
 
 

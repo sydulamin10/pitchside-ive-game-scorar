@@ -367,6 +367,57 @@ async def resend_verification_email(session: AsyncSession, email: str) -> None:
     await send_verification_email(user)
 
 
+async def request_password_reset(session: AsyncSession, email: str) -> None:
+    normalised = email.strip().lower()
+    user = (
+        await session.execute(select(User).where(func.lower(User.email) == normalised).limit(1))
+    ).scalar_one_or_none()
+    if user is None or not user.is_active:
+        return
+    token = create_signed_token(
+        subject=str(user.id),
+        purpose="password_reset",
+        ttl_seconds=settings.PASSWORD_RESET_TTL_SECONDS,
+    )
+    await email_service.send_password_reset_email(
+        to_email=user.email,
+        display_name=user.display_name,
+        reset_url=settings.public_reset_password_url(token),
+    )
+
+
+async def reset_password_with_token(
+    session: AsyncSession,
+    *,
+    token: str,
+    new_password: str,
+    request: Request | None = None,
+) -> User:
+    claims = decode_signed_token(token, purpose="password_reset")
+    try:
+        user_id = uuid.UUID(str(claims.get("sub") or ""))
+    except ValueError as exc:
+        raise Unauthorized("Invalid or expired reset link.", code="invalid_token") from exc
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active:
+        raise Unauthorized("Invalid or expired reset link.", code="invalid_token")
+    validate_password_strength(new_password, email=user.email)
+    user.password_hash = hash_password(new_password)
+    user.is_email_verified = True
+    user.failed_login_count = 0
+    user.locked_until = None
+    await revoke_all_sessions(session, user.id, reason="password_reset")
+    await audit_service.record(
+        session,
+        AuditAction.USER_PASSWORD_CHANGED,
+        actor_user_id=user.id,
+        entity_type="user",
+        entity_id=user.id,
+        request=request,
+    )
+    return user
+
+
 # -------------------------------------------------------------------- internals
 
 

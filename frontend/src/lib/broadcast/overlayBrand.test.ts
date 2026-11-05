@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { overlayBrandLogo, overlayBrandMode, overlayBrandName } from "./overlayBrand";
+import { DEFAULT_BRAND_LOGO, overlayBrandLogo, overlayBrandMode, overlayBrandName } from "./overlayBrand";
 import type { CompactState } from "@/lib/api/types";
 
 function state(over: Partial<CompactState> = {}): CompactState {
@@ -12,6 +12,12 @@ function state(over: Partial<CompactState> = {}): CompactState {
 }
 
 describe("overlayBrand", () => {
+  it("defaults to the ODCC LIVE logo when live starts", () => {
+    const frame = state({ title: "Street match" });
+    expect(overlayBrandMode(frame)).toBe("logo");
+    expect(overlayBrandLogo(frame)).toBe(DEFAULT_BRAND_LOGO);
+  });
+
   it("hides the corner when the director picks nothing", () => {
     expect(overlayBrandMode(state({ graphics: { brand_mode: "none" } as never }))).toBe("none");
   });

@@ -18,7 +18,7 @@ const LINKS = [
   { to: "/app/tournaments", label: "Tournaments" },
   { to: "/app/teams", label: "Teams" },
   { to: "/app/pricing", label: "Pricing" },
-  { to: "/app/tools", label: "Toss tools" },
+  { to: "/app/features", label: "Features" },
   { to: "/app/account", label: "Account" },
 ];
 

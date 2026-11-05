@@ -7,6 +7,7 @@ import { Panel, Seam } from "@/components/ui/Surface";
 import { ApiError } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { useAuth } from "@/store/auth";
+import { toast } from "@/store/toast";
 
 export function Login() {
   const login = useAuth((state) => state.login);
@@ -39,6 +40,9 @@ export function Login() {
         (cause.code === "database_unavailable" || cause.code === "upstream_unavailable");
       const unverified = cause instanceof ApiError && cause.code === "email_not_verified";
       setNeedsVerify(unverified);
+      if (unverified) {
+        toast("Check your inbox or Spam Folder for the verification link.", "info");
+      }
       setError(
         dbSleeping
           ? "The database is still starting. Wait a few seconds and tap Log in again."
@@ -70,15 +74,33 @@ export function Login() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <TextField
-            label="Password"
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
+          <div className="flex flex-col gap-1">
+            <TextField
+              label="Password"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <div className="flex justify-end pt-1">
+              <Link
+                to="/forgot-password"
+                className="font-sans text-xs text-flip underline underline-offset-4"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          </div>
+          {(needsVerify || resent) && (
+            <div
+              role="status"
+              className="rounded-[4px] border border-flip/70 bg-flip/15 px-3.5 py-2.5 font-sans text-xs font-bold text-flip"
+            >
+              Check your inbox or Spam Folder
+            </div>
+          )}
           {error && (
             <p role="alert" className="font-sans text-sm text-boundary-soft">
               {error}
@@ -104,6 +126,7 @@ export function Login() {
                 try {
                   const result = await auth.resendVerification(email.trim());
                   setResent(result.message);
+                  toast("Verification link sent! Check your inbox or Spam Folder.", "info");
                 } catch (cause) {
                   setError(
                     cause instanceof ApiError

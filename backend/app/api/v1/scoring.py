@@ -17,6 +17,7 @@ from app.schemas.scoring import (
     DeliveryCreate,
     DeliveryUpdate,
     ScoringResult,
+    UndoRequest,
 )
 from app.services import scoring_service
 from app.services.scoring_service import ScoringOutcome
@@ -142,17 +143,22 @@ async def delete_delivery(
     return _payload(outcome, full=True)
 
 
-@router.post("/undo", summary="Undo the last ball of an innings", response_model=None)
+@router.post("/undo", summary="Undo the last ball(s) of an innings", response_model=None)
 async def undo(
     match_id: uuid.UUID,
     request: Request,
     session: SessionDep,
     user: CurrentUser,
-    innings_id: uuid.UUID | None = Body(default=None, embed=True),
+    payload: UndoRequest = Body(default_factory=UndoRequest),
 ) -> dict[str, Any]:
     await authorise_match(session, match_id, user, write=True)
     outcome = await scoring_service.undo_last_delivery(
-        session, match_id=match_id, innings_id=innings_id, actor=user, request=request
+        session,
+        match_id=match_id,
+        innings_id=payload.innings_id,
+        count=payload.count,
+        actor=user,
+        request=request,
     )
     return _payload(outcome, full=True)
 

@@ -139,6 +139,15 @@ function Cell({ value }: { value: string }) {
 export default function Pricing() {
   const site = useQuery({ queryKey: ["site-content"], queryFn: () => content.site() });
   const faq = (site.data?.faq ?? []).filter((item) => item.q && item.a);
+  const rawWhatsapp = (site.data?.whatsapp_number ?? "").replace(/[^0-9]/g, "");
+  const baseWhatsappMsg = (site.data?.whatsapp_message || "Hi ODCC LIVE, I need help with").trim();
+  const whatsappUrlFor = (planName?: string) => {
+    const text = planName ? `${baseWhatsappMsg} ${planName}` : baseWhatsappMsg;
+    const qs = `?text=${encodeURIComponent(text)}`;
+    if (rawWhatsapp) return `https://wa.me/${rawWhatsapp}${qs}`;
+    if (site.data?.whatsapp_link) return site.data.whatsapp_link;
+    return `https://wa.me/${qs}`;
+  };
 
   return (
     <>
@@ -181,15 +190,49 @@ export default function Pricing() {
               </div>
             ) : null}
             <p className="mt-3 font-sans text-[0.7rem] text-willow-soft">{plan.footer}</p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-col gap-2">
               <Link to={plan.to}>
                 <Button size="sm" variant={plan.featured ? "primary" : "secondary"} fullWidth>
                   {plan.cta}
                 </Button>
               </Link>
+              {plan.tone !== "free" ? (
+                <a
+                  href={whatsappUrlFor(plan.name)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="tap inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 font-sans text-xs font-extrabold tracking-[0.08em] text-white uppercase shadow-tile transition-opacity hover:opacity-95"
+                >
+                  <MessageCircle className="size-4 fill-white text-[#25D366]" />
+                  <span>Contact Us</span>
+                </a>
+              ) : null}
             </div>
           </Panel>
         ))}
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-8">
+        <Panel className="flex flex-col gap-3 border-[#25D366]/40 bg-[#25D366]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <MessageCircle className="mt-0.5 size-5 shrink-0 text-[#25D366]" />
+            <div>
+              <SectionTitle>WhatsApp support</SectionTitle>
+              <p className="pt-1 font-sans text-sm text-willow-soft">
+                Need live credits, ODCC LIVE Pro, or a Tournament package? Message us directly on WhatsApp.
+              </p>
+            </div>
+          </div>
+          <a
+            href={whatsappUrlFor()}
+            target="_blank"
+            rel="noreferrer"
+            className="tap inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 font-sans text-xs font-extrabold tracking-[0.08em] text-white uppercase shadow-tile hover:opacity-95"
+          >
+            <MessageCircle className="size-4 fill-white text-[#25D366]" />
+            <span>Contact Us on WhatsApp</span>
+          </a>
+        </Panel>
       </section>
 
       <Seam />
@@ -240,25 +283,6 @@ export default function Pricing() {
           About page and we will quote the days you actually broadcast.
         </P>
       </Prose>
-
-      {site.data?.whatsapp_link ? (
-        <section className="mx-auto max-w-3xl px-4 pb-8">
-          <Panel className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <MessageCircle className="mt-0.5 size-5 shrink-0 text-flip" />
-              <div>
-                <SectionTitle>WhatsApp support</SectionTitle>
-                <p className="pt-1 font-sans text-sm text-willow-soft">
-                  Message ODCC LIVE on WhatsApp. The number is set by the admin.
-                </p>
-              </div>
-            </div>
-            <a href={site.data.whatsapp_link} target="_blank" rel="noreferrer">
-              <Button size="sm">Chat on WhatsApp</Button>
-            </a>
-          </Panel>
-        </section>
-      ) : null}
 
       {faq.length > 0 ? <Faq items={faq} /> : null}
 

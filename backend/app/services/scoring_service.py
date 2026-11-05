@@ -305,6 +305,7 @@ async def delete_delivery(
     )
     innings.deliveries.remove(delivery)
     await session.delete(delivery)
+    _clear_stale_crease_override(innings)
     await session.flush()
 
     snapshot = await _finalise(session, match, actor=actor, request=request)
@@ -329,20 +330,58 @@ async def undo_last_delivery(
     innings_id: uuid.UUID | None,
     actor: User,
     request: Request | None = None,
+    count: int = 1,
 ) -> ScoringOutcome:
+    await _lock_match(session, match_id)
     match = await load_match(session, match_id=match_id)
     innings = _resolve_innings(match, innings_id)
     if not innings.deliveries:
+        with_balls = [
+            item
+            for item in sorted(match.innings, key=lambda i: i.sequence)
+            if item.deliveries
+        ]
+        if with_balls:
+            innings = with_balls[-1]
+    if not innings.deliveries:
         raise Conflict("There is nothing to undo in this innings.", code="nothing_to_undo")
-    last = max(innings.deliveries, key=lambda d: d.sequence)
-    return await delete_delivery(
+
+    steps = max(1, min(int(count or 1), 12))
+    targets = sorted(innings.deliveries, key=lambda d: d.sequence, reverse=True)[:steps]
+    removed_ids: list[str] = []
+    for delivery in targets:
+        removed_ids.append(str(delivery.id))
+        session.add(
+            DeliveryRevision(
+                delivery_id=delivery.id,
+                innings_id=innings.id,
+                revision=delivery.revision + 1,
+                change_kind="delete",
+                previous_state=_delivery_dict(delivery),
+                new_state=None,
+                reason="undo",
+                changed_by_user_id=actor.id,
+            )
+        )
+        innings.deliveries.remove(delivery)
+        await session.delete(delivery)
+
+    _clear_stale_crease_override(innings)
+    await session.flush()
+
+    snapshot = await _finalise(session, match, actor=actor, request=request)
+    await audit_service.record(
         session,
-        match_id=match_id,
-        delivery_id=last.id,
-        reason="undo",
-        actor=actor,
+        AuditAction.DELIVERY_DELETED,
+        actor_user_id=actor.id,
+        entity_type="delivery",
+        entity_id=targets[0].id,
+        context={"match_id": str(match.id), "reason": "undo", "removed": removed_ids},
         request=request,
     )
+    await session.commit()
+    await publish(snapshot)
+    return ScoringOutcome(snapshot=snapshot, delivery_id=None, accepted=len(targets))
 
 
 async def close_innings_now(
@@ -617,6 +656,16 @@ def _last_delivery_sequence(innings: Innings) -> int:
     if not innings.deliveries:
         return 0
     return max(d.sequence for d in innings.deliveries)
+
+
+def _clear_stale_crease_override(innings: Innings) -> None:
+    if innings.crease_after_sequence is None:
+        return
+    if innings.crease_after_sequence > _last_delivery_sequence(innings):
+        innings.crease_after_sequence = None
+        innings.crease_striker_id = None
+        innings.crease_non_striker_id = None
+        innings.crease_bowler_id = None
 
 
 def _write_crease_override(
@@ -1044,6 +1093,13 @@ async def _sync_statuses(
             innings.status = InningsStatus.IN_PROGRESS
             innings.end_reason = None
             innings.completed_at = None
+            for later_snap in list(snapshot.innings[index + 1 :]):
+                later_inn = later_snap.innings
+                if not later_inn.deliveries and later_inn.started_at is None:
+                    if later_inn in match.innings:
+                        match.innings.remove(later_inn)
+                    await session.delete(later_inn)
+                    snapshot.innings.remove(later_snap)
 
     await _open_next_innings(session, snapshot)
     _apply_result(match, snapshot, now)

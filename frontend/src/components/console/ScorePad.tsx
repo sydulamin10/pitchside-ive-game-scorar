@@ -55,6 +55,8 @@ export function ScorePad({
   innings,
   disabled = false,
   busy = false,
+  canUndo = true,
+  undoableCount,
   onRecord,
   onWicket,
   onUndo,
@@ -63,15 +65,19 @@ export function ScorePad({
   innings: InningsSnapshot;
   disabled?: boolean;
   busy?: boolean;
+  canUndo?: boolean;
+  undoableCount?: number;
   onRecord: (draft: BallDraft) => void;
   onWicket: () => void;
-  onUndo: () => void;
+  onUndo: (count?: number) => void;
   onRetire: () => void;
 }) {
   const [mode, setMode] = useState<ExtraType | null>(null);
   const [byesTicked, setByesOffNoBall] = useState(false);
   const [boundaryTicked, setBoundary] = useState(false);
   const state = innings.state;
+  const totalUndoable = undoableCount ?? (state.timeline?.length ?? 0);
+  const undoDisabled = busy || !canUndo || totalUndoable === 0;
 
   // A free hit is the one moment a scorer must not misread the pad.
   const freeHit = state.is_free_hit;
@@ -259,21 +265,45 @@ export function ScorePad({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 px-3 py-3 sm:px-4">
-        <Button variant="danger" disabled={disabled} onClick={onWicket}>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
+        <Button variant="danger" disabled={disabled || busy} onClick={onWicket}>
           Wicket
         </Button>
-        <Button variant="ghost" disabled={disabled} onClick={onRetire}>
+        <Button variant="ghost" disabled={disabled || busy} onClick={onRetire}>
           Retire a batter
         </Button>
-        <Button
-          variant="ghost"
-          disabled={disabled || (state.timeline?.length ?? 0) === 0}
-          onClick={onUndo}
-          className="ml-auto"
-        >
-          Undo last ball
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={undoDisabled}
+            onClick={() => onUndo(1)}
+          >
+            Undo last ball
+          </Button>
+          {totalUndoable >= 2 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={undoDisabled}
+              onClick={() => onUndo(2)}
+              title="Undo the last 2 balls"
+            >
+              Undo 2
+            </Button>
+          )}
+          {totalUndoable >= 3 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={undoDisabled}
+              onClick={() => onUndo(3)}
+              title="Undo the last 3 balls"
+            >
+              Undo 3
+            </Button>
+          )}
+        </div>
       </div>
 
       <p className={cn("px-4 pb-3 font-sans text-[0.7rem] text-willow", "hidden sm:block")}>

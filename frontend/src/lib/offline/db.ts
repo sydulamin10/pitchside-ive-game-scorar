@@ -74,6 +74,20 @@ export async function dropQueued(ids: number[]): Promise<void> {
   if (ids.length) await db.queue.bulkDelete(ids);
 }
 
+/** Remove the latest `count` queued deliveries for a match (instant offline undo). */
+export async function popQueuedForMatch(matchId: string, count = 1): Promise<number> {
+  const rows = await db.queue.where("matchId").equals(matchId).sortBy("id");
+  const active = rows.filter((r) => r.status !== "rejected");
+  const targets = active
+    .slice(-Math.max(1, count))
+    .map((r) => r.id)
+    .filter((id): id is number => typeof id === "number");
+  if (targets.length > 0) {
+    await db.queue.bulkDelete(targets);
+  }
+  return targets.length;
+}
+
 export async function markRejected(
   id: number,
   error: { code: string; message: string },

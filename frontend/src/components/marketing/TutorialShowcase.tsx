@@ -47,13 +47,17 @@ export function TutorialShowcase({
       <button
         type="button"
         onClick={() => play(0)}
-        className="group relative mt-6 block w-full overflow-hidden rounded-[12px] bg-black text-left"
+        className="group relative mx-auto mt-6 block w-full max-w-2xl overflow-hidden rounded-[12px] bg-black p-3 pt-5 text-left"
         aria-label={`Open ODCC Live tutorials, ${count} videos`}
       >
-        <TutorialPoster />
-        <span className="absolute right-4 bottom-4 rounded-full bg-white px-3 py-1.5 font-sans text-sm font-semibold text-ink shadow-tile">
-          ≡ {count} videos
-        </span>
+        <div className="mx-auto h-2 w-[88%] rounded-t-[10px] bg-white/25" />
+        <div className="mx-auto h-2 w-[94%] rounded-t-[10px] bg-white/45" />
+        <div className="relative overflow-hidden rounded-[12px]">
+          <TutorialPoster coverUrl={videos[0]?.thumbnail_url} />
+          <span className="absolute right-4 bottom-4 rounded-[8px] bg-ink/90 px-3.5 py-1.5 font-sans text-base font-semibold text-white shadow-tile ring-1 ring-white/15">
+            ≡ {count} videos
+          </span>
+        </div>
       </button>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -188,52 +192,14 @@ function LessonThumb({ lesson, index }: { lesson: TutorialLesson; index: number 
   );
 }
 
-function TutorialPoster() {
+function TutorialPoster({ coverUrl }: { coverUrl?: string | null }) {
   return (
     <div className="relative aspect-[16/10] bg-[#07140c]">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 35%, rgba(40,90,50,0.45), transparent 42%), radial-gradient(circle at 50% 80%, #0a1a10 0%, #050a07 70%)",
-        }}
+      <img
+        src={coverUrl || "/branding/odcc-tutorial-cover.jpg"}
+        alt="All Score Overlay of ODCC Live!"
+        className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
       />
-      <div className="absolute inset-x-0 top-[12%] mx-auto w-[78%] max-w-md rounded-t-[18px] bg-[#111] px-3 pt-3 shadow-tile">
-        <div className="flex items-center justify-between px-1 pb-2">
-          <span className="font-sans text-[0.65rem] font-black tracking-[0.18em] text-white">
-            ODCC LIVE
-          </span>
-          <span className="rounded-full bg-[#e2a73b] px-2 py-0.5 font-sans text-[0.55rem] font-bold text-ink">
-            LIVE
-          </span>
-        </div>
-        <div className="overflow-hidden rounded-t-[10px] bg-[#12351f]">
-          <div className="bg-[#f3c44a] px-3 py-2 text-center">
-            <p className="font-sans text-sm font-black tracking-tight text-ink sm:text-base">
-              All Score Overlay of ODCC Live!
-            </p>
-          </div>
-          <div className="grid grid-cols-[1fr_auto] gap-2 px-3 py-3">
-            <div>
-              <p className="font-sans text-[0.6rem] font-bold tracking-[0.14em] text-white/70 uppercase">
-                Overlay
-              </p>
-              <p className="mt-1 font-mono text-xl font-black text-white">
-                142/3 <span className="text-sm text-white/70">14.2</span>
-              </p>
-              <p className="mt-1 font-sans text-[0.7rem] text-white/80">R. Hasan 54 (32)</p>
-            </div>
-            <ul className="hidden space-y-1 font-sans text-[0.62rem] font-semibold text-white/85 sm:block">
-              <li>Facebook & YouTube</li>
-              <li>Live score overlay</li>
-              <li>Real-time score</li>
-              <li>Team branding</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
     </div>
   );
 }

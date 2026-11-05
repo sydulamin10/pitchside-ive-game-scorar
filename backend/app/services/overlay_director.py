@@ -70,7 +70,7 @@ DEFAULT: dict[str, Any] = {
     "ticker_on": False,
     "show_tournament": True,
     "design": "icc",
-    "brand_mode": "name",
+    "brand_mode": "logo",
     "brand_name": "",
     "brand_logo_url": "",
     "sponsor_logo_url": "",

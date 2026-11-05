@@ -40,6 +40,13 @@ export default function Broadcast() {
 
       <Seam />
 
+      <TutorialShowcase
+        videos={tutorials.data ?? []}
+        playlistId={site.data?.tutorial_playlist_id}
+      />
+
+      <Seam />
+
       <Prose>
         <H2>The URL</H2>
         <P>
@@ -119,11 +126,6 @@ export default function Broadcast() {
           />
         </div>
       </section>
-
-      <TutorialShowcase
-        videos={tutorials.data ?? []}
-        playlistId={site.data?.tutorial_playlist_id}
-      />
 
       <Faq
         items={[

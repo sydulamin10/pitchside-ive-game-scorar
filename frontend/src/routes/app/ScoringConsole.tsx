@@ -161,16 +161,24 @@ export default function ScoringConsole() {
             {match.venue && <span>{match.venue}</span>}
             <span className="flex items-center gap-1.5">
               {ctl.streamStatus === "live" && <LiveDot />}
-              {ctl.online
-                ? ctl.streamStatus === "live"
-                  ? `live · updated ${relativeTime(ctl.updatedAt)}`
-                  : ctl.streamStatus === "polling"
-                    ? "checking for updates"
-                    : "connecting"
-                : "offline — scoring saved on this device"}
+              {ctl.syncing
+                ? "syncing queued balls…"
+                : ctl.online
+                  ? ctl.streamStatus === "live"
+                    ? `live · updated ${relativeTime(ctl.updatedAt)}`
+                    : ctl.streamStatus === "polling"
+                      ? "checking for updates"
+                      : "connected"
+                  : "offline — scoring saved on this device · auto-syncs when online"}
             </span>
             {ctl.fromCache && <Badge tone="quiet">From this device</Badge>}
-            {ctl.isProjected && <Badge tone="live">Unsynced balls included</Badge>}
+            {ctl.isProjected && (
+              <Badge tone="live">
+                {ctl.pending.length > 0
+                  ? `${ctl.pending.length} ball${ctl.pending.length === 1 ? "" : "s"} waiting to auto-sync`
+                  : "Offline changes active"}
+              </Badge>
+            )}
           </p>
         </div>
         <div className="hidden flex-wrap justify-end gap-2 sm:flex">
@@ -235,35 +243,74 @@ export default function ScoringConsole() {
 
           {tab === "pad" && (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <Panel className="order-1 overflow-hidden">
-                {state?.is_complete ? (
-                  <EmptyState
-                    title="This innings is done"
-                    description={
-                      state.end_reason === "target_reached"
-                        ? "The target was reached."
-                        : state.end_reason === "all_out"
-                          ? "All out."
-                          : "The overs are complete."
-                    }
-                    action={
-                      <Button onClick={() => void ctl.startInnings()}>
-                        Start the next innings
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <ScorePad
-                    innings={innings}
-                    disabled={!scorable || !ready || ctl.busy}
-                    busy={ctl.busy}
-                    onRecord={(draft) => void record(draft)}
-                    onWicket={() => setWicketMode("wicket")}
-                    onRetire={() => setWicketMode("retire")}
-                    onUndo={() => void ctl.undo()}
-                  />
+              <div className="order-1 flex flex-col gap-3">
+                {!ready && !state?.is_complete && (
+                  <div className="lg:hidden">
+                    <CreasePanel
+                      innings={innings}
+                      bowlingSquad={bowlingSquad}
+                      selection={{ strikerId, nonStrikerId, bowlerId }}
+                      onChange={(patch) => setSelection((current) => ({ ...current, ...patch }))}
+                      onChangeBowler={(id) => void ctl.changeBowler(id)}
+                      onSwapEnds={() => void ctl.swapEnds()}
+                      onSetBatters={(s, ns) => void ctl.setBatters(s, ns)}
+                      busy={ctl.busy}
+                    />
+                  </div>
                 )}
-              </Panel>
+                <Panel className="overflow-hidden">
+                  {state?.is_complete ? (
+                    <EmptyState
+                      title="This innings is done"
+                      description={
+                        state.end_reason === "target_reached"
+                          ? "The target was reached."
+                          : state.end_reason === "all_out"
+                            ? "All out."
+                            : "The overs are complete."
+                      }
+                      action={
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button onClick={() => void ctl.startInnings()}>
+                            Start the next innings
+                          </Button>
+                          {ctl.undoableCount > 0 && (
+                            <Button
+                              variant="ghost"
+                              disabled={!scorable || ctl.busy}
+                              onClick={() => void ctl.undo(1)}
+                            >
+                              Undo last ball
+                            </Button>
+                          )}
+                          {ctl.undoableCount >= 2 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={!scorable || ctl.busy}
+                              onClick={() => void ctl.undo(2)}
+                            >
+                              Undo 2
+                            </Button>
+                          )}
+                        </div>
+                      }
+                    />
+                  ) : (
+                    <ScorePad
+                      innings={innings}
+                      disabled={!scorable || !ready || ctl.busy}
+                      busy={ctl.busy}
+                      canUndo={Boolean(scorable)}
+                      undoableCount={ctl.undoableCount}
+                      onRecord={(draft) => void record(draft)}
+                      onWicket={() => setWicketMode("wicket")}
+                      onRetire={() => setWicketMode("retire")}
+                      onUndo={(count) => void ctl.undo(count)}
+                    />
+                  )}
+                </Panel>
+              </div>
 
               <div className="order-2 hidden flex-col gap-4 lg:flex">
                 <CreasePanel
@@ -273,6 +320,7 @@ export default function ScoringConsole() {
                   onChange={(patch) => setSelection((current) => ({ ...current, ...patch }))}
                   onChangeBowler={(id) => void ctl.changeBowler(id)}
                   onSwapEnds={() => void ctl.swapEnds()}
+                  onSetBatters={(s, ns) => void ctl.setBatters(s, ns)}
                   busy={ctl.busy}
                 />
                 <Panel className="p-4">
@@ -397,6 +445,7 @@ export default function ScoringConsole() {
               onChange={(patch) => setSelection((current) => ({ ...current, ...patch }))}
               onChangeBowler={(id) => void ctl.changeBowler(id)}
               onSwapEnds={() => void ctl.swapEnds()}
+              onSetBatters={(s, ns) => void ctl.setBatters(s, ns)}
               busy={ctl.busy}
             />
             <div className="pt-3">

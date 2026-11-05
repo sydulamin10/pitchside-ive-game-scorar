@@ -875,6 +875,30 @@ export interface InningsSnapshot {
   /** Runs awarded outside any delivery; the local engine needs them to match. */
   penalty_runs: number;
   end_reason: InningsEndReason | null;
+  crease?: {
+    after_sequence: number;
+    striker_id: string | null;
+    non_striker_id: string | null;
+    bowler_id: string | null;
+  } | null;
+  events?: Array<{
+    id: string;
+    sequence: number;
+    striker_id: string;
+    non_striker_id: string;
+    bowler_id: string;
+    batter_runs: number;
+    extra_type: ExtraType | null;
+    extra_runs: number;
+    is_boundary: boolean;
+    batters_crossed: boolean | null;
+    is_wicket: boolean;
+    wicket_type: WicketType | null;
+    dismissed_player_id: string | null;
+    fielder_id: string | null;
+    replacement_batter_id: string | null;
+    commentary: string | null;
+  }>;
   state: InningsState;
 }
 

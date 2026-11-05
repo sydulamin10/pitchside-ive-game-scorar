@@ -43,7 +43,7 @@ const EMPTY: OverlayDirector = {
   ticker_on: false,
   show_tournament: true,
   design: "icc",
-  brand_mode: "name",
+  brand_mode: "logo",
   brand_name: "",
   brand_logo_url: "",
   sponsor_logo_url: "",

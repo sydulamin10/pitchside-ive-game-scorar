@@ -96,6 +96,7 @@ class Settings(BaseSettings):
     #: When true, login waits until the user clicks the email verification link.
     EMAIL_VERIFY_REQUIRED: bool = False
     EMAIL_VERIFY_TTL_SECONDS: int = Field(default=86_400, ge=300, le=7 * 86_400)
+    PASSWORD_RESET_TTL_SECONDS: int = Field(default=3_600, ge=300, le=86_400)
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = Field(default=587, ge=1, le=65_535)
     SMTP_USERNAME: str | None = None
@@ -316,6 +317,9 @@ class Settings(BaseSettings):
 
     def public_verify_email_url(self, token: str) -> str:
         return f"{self.PUBLIC_WEB_URL.rstrip('/')}/verify-email?token={quote(token, safe='')}"
+
+    def public_reset_password_url(self, token: str) -> str:
+        return f"{self.PUBLIC_WEB_URL.rstrip('/')}/reset-password?token={quote(token, safe='')}"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

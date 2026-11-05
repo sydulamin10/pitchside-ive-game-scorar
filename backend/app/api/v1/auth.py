@@ -10,11 +10,13 @@ from app.core.errors import Unauthorized
 from app.core.rate_limit import RateLimit, auth_rate_limit
 from app.models.enums import AuditAction
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     RefreshRequest,
     RegisterPendingResponse,
     RegisterRequest,
     ResendVerificationRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserOut,
     VerifyEmailRequest,
@@ -92,7 +94,7 @@ async def register(
         await session.commit()
         if needs_verification:
             message = (
-                "Account created. Check your email and open the verification link before you log in."
+                "Account created. Check your inbox or Spam Folder and open the verification link before you log in."
             )
         else:
             message = "Account created. An administrator must approve it before you can log in."
@@ -128,7 +130,41 @@ async def verify_email(payload: VerifyEmailRequest, session: SessionDep) -> Mess
 )
 async def resend_verification(payload: ResendVerificationRequest, session: SessionDep) -> Message:
     await auth_service.resend_verification_email(session, payload.email)
-    return Message(message="If that account needs confirming, we sent a new link.")
+    return Message(message="Verification link sent. Check your inbox or Spam Folder.")
+
+
+@router.post(
+    "/forgot-password",
+    response_model=Message,
+    dependencies=[Depends(RateLimit("forgot_password", 5, 3600))],
+    summary="Send a password reset link by email",
+)
+async def forgot_password(payload: ForgotPasswordRequest, session: SessionDep) -> Message:
+    await auth_service.request_password_reset(session, payload.email)
+    return Message(
+        message="If an account exists for that email, we sent a password reset link. Check your inbox or Spam Folder."
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=Message,
+    dependencies=[Depends(RateLimit("reset_password", 10, 3600))],
+    summary="Set a new password using a mailed reset link",
+)
+async def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    session: SessionDep,
+) -> Message:
+    await auth_service.reset_password_with_token(
+        session,
+        token=payload.token,
+        new_password=payload.new_password,
+        request=request,
+    )
+    await session.commit()
+    return Message(message="Password updated. You can log in with your new password now.")
 
 
 @router.post(

@@ -89,3 +89,26 @@ async def test_unapproved_login_is_allowed_when_auto_approve(monkeypatch) -> Non
         session, email="scorer@example.org", password="password1234"
     )
     assert out is user
+
+
+def test_password_reset_token_roundtrip_and_url() -> None:
+    user_id = str(uuid.uuid4())
+    token = create_signed_token(subject=user_id, purpose="password_reset", ttl_seconds=60)
+    claims = decode_signed_token(token, purpose="password_reset")
+    assert claims["sub"] == user_id
+    url = settings.public_reset_password_url(token)
+    assert "/reset-password?token=" in url
+
+
+def test_default_overlay_brand_mode_is_logo() -> None:
+    from app.services.overlay_director import DEFAULT
+
+    assert DEFAULT["brand_mode"] == "logo"
+
+
+def test_undo_request_accepts_multi_ball_count() -> None:
+    from app.schemas.scoring import UndoRequest
+
+    req = UndoRequest(count=3)
+    assert req.count == 3
+    assert UndoRequest().count == 1

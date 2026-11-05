@@ -124,6 +124,13 @@ class CreaseSwapEnds(Schema):
     expected_state_version: int | None = Field(default=None, ge=0)
 
 
+class UndoRequest(Schema):
+    """Undo one or more of the latest balls in an innings."""
+
+    innings_id: uuid.UUID | None = None
+    count: int = Field(default=1, ge=1, le=12)
+
+
 class CreaseBattersUpdate(Schema):
     """Set who is on strike / at the other end for future balls only."""
 

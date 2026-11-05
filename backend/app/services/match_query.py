@@ -54,7 +54,8 @@ class InningsSnapshot:
     events: list[DeliveryEvent]
 
     def to_dict(self, *, include_timeline: bool = True) -> dict[str, Any]:
-        return {
+        crease = crease_override_for(self.innings)
+        out: dict[str, Any] = {
             "id": str(self.innings.id),
             "sequence": self.innings.sequence,
             "status": self.innings.status.value,
@@ -73,8 +74,41 @@ class InningsSnapshot:
                 if self.innings.end_reason
                 else (self.state.end_reason.value if self.state.end_reason else None)
             ),
+            "crease": (
+                {
+                    "after_sequence": crease.after_sequence,
+                    "striker_id": crease.striker_id,
+                    "non_striker_id": crease.non_striker_id,
+                    "bowler_id": crease.bowler_id,
+                }
+                if crease is not None
+                else None
+            ),
             "state": self.state.to_dict(include_timeline=include_timeline),
         }
+        if include_timeline:
+            out["events"] = [
+                {
+                    "id": e.id,
+                    "sequence": e.sequence,
+                    "striker_id": e.striker_id,
+                    "non_striker_id": e.non_striker_id,
+                    "bowler_id": e.bowler_id,
+                    "batter_runs": e.batter_runs,
+                    "extra_type": e.extra_type.value if e.extra_type else None,
+                    "extra_runs": e.extra_runs,
+                    "is_boundary": e.is_boundary,
+                    "batters_crossed": e.batters_crossed,
+                    "is_wicket": e.is_wicket,
+                    "wicket_type": e.wicket_type.value if e.wicket_type else None,
+                    "dismissed_player_id": e.dismissed_player_id,
+                    "fielder_id": e.fielder_id,
+                    "replacement_batter_id": e.replacement_batter_id,
+                    "commentary": e.commentary,
+                }
+                for e in self.events
+            ]
+        return out
 
 
 @dataclass(slots=True)

@@ -16,7 +16,7 @@ const NAV = [
   { to: "/features/tournament", label: "Tournaments" },
   { to: "/broadcast", label: "Broadcast" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/tools/coin-flip", label: "Toss tools" },
+  { to: "/features", label: "Features" },
   { to: "/about", label: "About" },
 ];
 
@@ -24,6 +24,7 @@ const FOOTER = [
   {
     title: "Product",
     links: [
+      { to: "/features", label: "All features" },
       { to: "/features/score", label: "Ball-by-ball scoring" },
       { to: "/features/tournament", label: "Tournaments & NRR" },
       { to: "/broadcast", label: "Broadcast overlay" },

@@ -117,6 +117,7 @@ export const CLOSE_ALL_PATCH: Partial<OverlayDirector> = {
 export const RESTORE_DEFAULT_PATCH: Partial<OverlayDirector> = {
   panel: "hidden",
   clean: false,
+  brand_mode: "logo",
   scorebar_on: true,
   logo_on: true,
   player_card_on: true,

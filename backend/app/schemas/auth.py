@@ -63,6 +63,15 @@ class ResendVerificationRequest(Schema):
     email: EmailStr
 
 
+class ForgotPasswordRequest(Schema):
+    email: EmailStr
+
+
+class ResetPasswordRequest(Schema):
+    token: Annotated[str, StringConstraints(min_length=16, max_length=2048)]
+    new_password: Password
+
+
 class TokenResponse(Schema):
     access_token: str
     token_type: str = "bearer"
