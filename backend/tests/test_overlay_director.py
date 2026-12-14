@@ -3,10 +3,10 @@
 from app.services.overlay_director import _normalise, put
 
 
-def test_default_is_name_mode_with_icc_design():
+def test_default_is_odcc_logo_with_icc_design():
     out = _normalise(None)
     assert out["design"] == "icc"
-    assert out["brand_mode"] == "name"
+    assert out["brand_mode"] == "logo"
     assert out["panel"] == "hidden"
     assert out["sponsor_on"] is False
 

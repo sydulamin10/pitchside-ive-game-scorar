@@ -138,7 +138,8 @@ def _normalise(payload: dict[str, Any] | None) -> dict[str, Any]:
     mode = raw.get("brand_mode")
     if mode not in BRAND_MODES:
         show = raw["show_tournament"] if "show_tournament" in raw else merged.get("show_tournament", True)
-        mode = "none" if not show else "name"
+        # No explicit choice yet: ODCC LIVE logo by default, unless the corner was switched off.
+        mode = "none" if not show else "logo"
     merged["brand_mode"] = mode
     merged["show_tournament"] = mode != "none"
     merged["brand_name"] = _clip(merged.get("brand_name"), 80)
@@ -203,7 +204,7 @@ async def put(match_id: str, patch: dict[str, Any]) -> dict[str, Any]:
     if allowed.get("panel") and allowed["panel"] != "summary":
         allowed["summary_until"] = ""
     if "brand_mode" not in allowed and "show_tournament" in allowed:
-        allowed["brand_mode"] = "name" if allowed["show_tournament"] else "none"
+        allowed["brand_mode"] = "logo" if allowed["show_tournament"] else "none"
     merged = _normalise({**current, **allowed})
     _memory[match_id] = merged
     await state_cache.set_json(_KIND, match_id, merged, ttl_seconds=_TTL_SECONDS)

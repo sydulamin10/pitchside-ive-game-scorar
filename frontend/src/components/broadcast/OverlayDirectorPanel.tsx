@@ -133,7 +133,7 @@ export function OverlayDirectorPanel({
   const [ticker, setTicker] = useState(current.ticker);
   const [brandName, setBrandName] = useState(current.brand_name ?? "");
   const design = parseOverlayDesign(current.design);
-  const brandMode = current.brand_mode ?? (current.show_tournament === false ? "none" : "name");
+  const brandMode = current.brand_mode ?? (current.show_tournament === false ? "none" : "logo");
   const sponsors = current.sponsors?.length ? current.sponsors : activeSponsors(current);
 
   useEffect(() => {
